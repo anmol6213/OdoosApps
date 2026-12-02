@@ -1,44 +1,44 @@
 # Slack Attendance Integration (Odoo 19)
 
-Employees Slack madhun attendance mark kartat: check-in, check-out ani break. Data Odoo `hr.attendance` madhe save hoto.
+Employees mark their attendance from Slack: check-in, check-out and break. The data is saved in Odoo `hr.attendance`.
 
 ## Features
 
-- `/login` ani `/logout`: check-in / check-out
-- `/break` ani `/resume`: break start / end
-- **Login grace minutes**: login time madhun itke minutes kami karto (default `0`)
-- **Minimum break minutes**: itkya peksha kami break count hot nahit (default `5`)
+- `/login` and `/logout`: check-in / check-out
+- `/break` and `/resume`: break start / end
+- **Login grace minutes**: this many minutes are subtracted from the login time (default `0`)
+- **Minimum break minutes**: breaks shorter than this are not counted (default `5`)
 - Net working hours = total hours minus counted breaks
-- Per-employee timezone (employee, mag company, mag `Asia/Kolkata`)
-- Daily summary ani optional AI summary (Gemini / Claude)
+- Per-employee timezone (employee first, then company, then `Asia/Kolkata`)
+- Daily summary and optional AI summary (Gemini / Claude)
 - HMAC-SHA256 Slack signature verification (5 minute replay protection)
 
 ## Slash commands
 
-| Command | Kaam | Reply |
+| Command | Action | Reply |
 |---|---|---|
 | `/login` | Check-in | Logged in at HH:MM |
-| `/break` | Break suru | Break started |
-| `/resume` | Break end | Break ended, kiwa "under N min, not counted" |
+| `/break` | Start break | Break started |
+| `/resume` | End break | Break ended, or "under N min, not counted" |
 | `/logout` | Check-out | Logged out at HH:MM |
 
 ## Requirements
 
 - Odoo 19.0, modules: `base`, `hr`, `hr_attendance`
 - Python library: `certifi`
-- Odoo cha public HTTPS URL (Odoo.sh var automatic asto)
+- A public HTTPS URL for Odoo (Odoo.sh has this automatically)
 - Slack workspace
 
 ---
 
-## Slack app setup (pasun)
+## Slack app setup (from scratch)
 
-### Step 1: App banva
+### Step 1: Create the app
 
-1. https://api.slack.com/apps → **Create New App**.
-2. **Paste a manifest** nivda → **Continue**.
-3. Workspace nivda → **Next**.
-4. **JSON** tab madhe khalcha manifest paste kara. `<your-odoo-domain>` badla (jase `mycompany.odoo.com`).
+1. Go to https://api.slack.com/apps → **Create New App**.
+2. Choose **Paste a manifest** → **Continue**.
+3. Select your workspace → **Next**.
+4. In the **JSON** tab, paste the manifest below. Replace `<your-odoo-domain>` (for example `mycompany.odoo.com`).
 5. **Next** → **Create**.
 
 ```json
@@ -99,30 +99,30 @@ Employees Slack madhun attendance mark kartat: check-in, check-out ani break. Da
 }
 ```
 
-Chaarhi commands cha **Request URL same** pahije: `https://<your-odoo-domain>/slack/attendance`.
+The **Request URL must be the same** for all four commands: `https://<your-odoo-domain>/slack/attendance`.
 
-### Step 2: Workspace madhe install kara
+### Step 2: Install the app in your workspace
 
 1. Left menu → **Install App** → **Install to <workspace>** → **Allow**.
-2. **Bot User OAuth Token** (`xoxb-...`) copy kara. Ha Odoo madhe "Slack Bot Token" madhe jato.
+2. Copy the **Bot User OAuth Token** (`xoxb-...`). This goes into "Slack Bot Token" in Odoo.
 
 ### Step 3: Signing Secret
 
 **Basic Information** → App Credentials → **Signing Secret** → **Show** → copy.
 
-Fakt **Signing Secret** pahije. Client Secret ani Verification Token vaparu nakos.
+You only need the **Signing Secret**. Do not use the Client Secret or Verification Token.
 
 ### Step 4: Incoming Webhook URL
 
-**Incoming Webhooks** page var tumchya channel sathi webhook URL (`https://hooks.slack.com/services/...`) disto. Navin asel tar **Add New Webhook to Workspace** → channel nivda → Allow. URL copy kara.
+On the **Incoming Webhooks** page you will see the webhook URL for your channel (`https://hooks.slack.com/services/...`). If you don't have one, click **Add New Webhook to Workspace** → choose the channel → Allow. Copy the URL.
 
 ---
 
 ## Odoo setup
 
-### 1. Module install
+### 1. Install the module
 
-Apps madhe **Slack Attendance Integration** install kara.
+In Apps, install **Slack Attendance Integration**.
 
 ### 2. Slack Settings
 
@@ -130,45 +130,45 @@ Attendance → **Slack Settings** → New:
 
 | Field | Value |
 |---|---|
-| Slack Signing Secret | Step 3 cha |
-| Slack Bot Token | Step 2 cha `xoxb-...` |
-| Incoming Webhook URL | Step 4 cha |
+| Slack Signing Secret | From Step 3 |
+| Slack Bot Token | `xoxb-...` from Step 2 |
+| Incoming Webhook URL | From Step 4 |
 | Login Grace Minutes | `0` |
 | Minimum Break Minutes | `5` |
 | Send Daily Summary / Summary Time | optional |
-| AI Summary | optional (provider ani API key) |
+| AI Summary | optional (provider and API key) |
 
-Save kara. Fakt ek record **Active** thevaa.
+Save. Keep only one record **Active**.
 
-### 3. Employees la Slack shi jodaa
+### 3. Link employees to Slack
 
-1. Slack madhe employee cha profile → **More (⋮)** → **Copy member ID** (jase `U0A674MRS11`).
-2. Odoo madhe Employee form → **Slack User ID** field madhe paste kara.
-3. Employee form → **Settings** tab → **Timezone** = `Asia/Calcutta`. Nahitar Slack reply madhe vel UTC madhe dakhavte.
+1. In Slack, open the employee's profile → **More (⋮)** → **Copy member ID** (for example `U0A674MRS11`).
+2. In Odoo, open the Employee form and paste it into the **Slack User ID** field.
+3. Employee form → **Settings** tab → **Timezone** = `Asia/Calcutta`. Otherwise the time in Slack replies is shown in UTC.
 
 ### 4. Test
 
-Slack madhe kuthlya hi channel madhe `/login` pathva. Reply: "Logged in at HH:MM". Mag `/logout`.
+Send `/login` in any Slack channel. Reply: "Logged in at HH:MM". Then send `/logout`.
 
 ---
 
 ## Troubleshooting
 
-| Problem | Karan | Upay |
+| Problem | Cause | Fix |
 |---|---|---|
-| `/login failed with the error "dispatch_unknown_error"` | Slack la Odoo kadun valid response milala nahi | Request URL, domain ani `/slack/attendance` path tapasa |
-| Odoo log madhe `Invalid Slack signature` | Signing Secret chuk kiwa dusrya app cha | Basic Information madhun sahi Signing Secret paste kara |
-| Odoo log madhe `/slack/attendance` request ch nahi | Request URL chuk kiwa dusrya server cha | Slash Commands madhe URL tapasa |
-| Slack madhe vel UTC dakhavte (6 PM aivaji 12:31 PM) | Employee timezone `UTC` ahe | Employee → Settings → Timezone = `Asia/Calcutta` |
-| Command chalto pan kahich reply nahi | Employee la Slack User ID nahi | Employee form madhe Slack User ID bhara |
-| Autocomplete madhe command doni vela | Slack desktop cache | `Ctrl+R` kiwa Help → Troubleshooting → Clear Cache and Restart |
-| Login grace/break default badalle pan junya record war parinam nahi | Default fakt navin record la lagto | Junya Slack Settings record madhe manually value badla |
+| `/login failed with the error "dispatch_unknown_error"` | Slack did not get a valid response from Odoo | Check the Request URL, domain and `/slack/attendance` path |
+| `Invalid Slack signature` in Odoo log | Wrong Signing Secret, or from a different app | Paste the correct Signing Secret from Basic Information |
+| No `/slack/attendance` request in Odoo log | Request URL is wrong or points to a different server | Check the URL in Slash Commands |
+| Time in Slack shows UTC (12:31 PM instead of 6 PM) | Employee timezone is `UTC` | Employee → Settings → Timezone = `Asia/Calcutta` |
+| Command runs but there is no reply | Employee has no Slack User ID | Fill the Slack User ID on the Employee form |
+| Command appears twice in autocomplete | Slack desktop cache | `Ctrl+R` or Help → Troubleshooting → Clear Cache and Restart |
+| Changed login grace/break defaults but old records are not affected | Defaults apply only to new records | Change the values manually in the old Slack Settings record |
 
 ## Security
 
-- Prattyek request chi signature verify hote, 5 minute peksha juni request reject hote.
-- Signing Secret ani Bot Token Odoo madhe password field ahet.
-- Secrets kadhi Git madhe commit karu nakos.
+- Every request's signature is verified, and requests older than 5 minutes are rejected.
+- The Signing Secret and Bot Token are stored as password fields in Odoo.
+- Never commit secrets to Git.
 
 ## License
 
