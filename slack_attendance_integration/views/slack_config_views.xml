@@ -23,15 +23,15 @@
             <group string="Daily Summary">
               <field name="send_daily_summary"/>
               <field name="summary_time"
-                     attrs="{'invisible':[('send_daily_summary','=',False)]}"/>
+                     invisible="not send_daily_summary"/>
             </group>
             <group string="AI Summary (Optional)">
               <field name="ai_enabled"/>
               <field name="ai_provider"
-                     attrs="{'invisible':[('ai_enabled','=',False)]}"/>
+                     invisible="not ai_enabled"/>
               <field name="ai_api_key" password="True"
-                     attrs="{'invisible':[('ai_enabled','=',False)],
-                             'required':[('ai_enabled','=',True)]}"
+                     invisible="not ai_enabled"
+                     required="ai_enabled"
                      groups="base.group_system"/>
             </group>
           </sheet>
@@ -39,25 +39,25 @@
       </field>
     </record>
 
-    <record id="view_slack_config_tree" model="ir.ui.view">
-      <field name="name">slack.config.tree</field>
+    <record id="view_slack_config_list" model="ir.ui.view">
+      <field name="name">slack.config.list</field>
       <field name="model">slack.config</field>
       <field name="arch" type="xml">
-        <tree string="Slack Configurations">
+        <list string="Slack Configurations">
           <field name="name"/>
           <field name="active"/>
           <field name="min_working_hours"/>
           <field name="ai_enabled"/>
           <field name="ai_provider"/>
           <field name="send_daily_summary"/>
-        </tree>
+        </list>
       </field>
     </record>
 
     <record id="action_slack_config" model="ir.actions.act_window">
       <field name="name">Slack Settings</field>
       <field name="res_model">slack.config</field>
-      <field name="view_mode">form,tree</field>
+      <field name="view_mode">list,form</field>
     </record>
 
     <menuitem id="menu_slack_config"
