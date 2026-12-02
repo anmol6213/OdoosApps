@@ -56,7 +56,7 @@ class SlackConfig(models.Model):
     # ✅ NEW FIELD 1: Login Grace Minutes
     login_grace_minutes = fields.Integer(
         string='Login Grace Minutes',
-        default=5,
+        default=0,
         help='Subtract these minutes from actual login time. E.g. if set to 5, login at 10:00 shows as 9:55'
     )
 
